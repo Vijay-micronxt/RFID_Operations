@@ -103,3 +103,26 @@ own reads without sending anything back:
 | `tags[]` | `{epc, item_code, serial_no, component}`, one per expected tag, paged (`start`, `page_length`, max 5000) |
 | `items[]` | `{item_code, item_name, uom, tag_qty, stock_qty}`; `tag_qty` counts units (a set is one), `stock_qty` is ERPNext's quantity in the warehouse |
 | `total_tags`, `generated_at` | page through until `start + page_length >= total_tags`; `generated_at` is the snapshot time |
+
+`POST lookup_tags(warehouse, epcs)` (needs a connection) says what the ERP knows about tags the phone read that are not in the
+warehouse's list: `{epc, state, item_code, item_name, warehouse}`, where `state` is **Extra** (the tag is on stock in another warehouse:
+the piece is in the wrong place) or **Unknown** (no stock behind it). Up to 500 tags; changes nothing.
+
+## Reasons, photos, device, approval and report (added to the count)
+
+- `push(..., device_id)` also takes a reason (Theft, Damage, Misbilled, Misplaced, Tag fault) and remarks for each item row, and links
+  the count to the handheld registered with `register_device`. When a count arrives the server works out, from its own records:
+  - **Extra**: a tag the phone called Unknown that is on stock in another warehouse (the row gets the item and `belongs_to`).
+  - For every **Missing** tag: whether the ERP shows it moved or sold *after the download* (`changed_after_count` and a note, so a
+    piece already taken off stock by a sale is not taken off again by mistake), the last stock entry and last invoice for the item
+    in the warehouse, and where the tag was last seen (an earlier count that found it, or its latest tag event).
+  - Each item's **valuation rate** and **variance value** (difference x rate; positive is a shortage), and the count's total.
+- `POST attach_photo(name, item_code)` with a multipart field `file` adds a photo (JPEG or PNG, 4 MB, up to 5 per item) to a count that is
+  still a draft. Kept private on the Physical Audit; the link is added to the item's Photos.
+- `POST app_auth.register_device(device_id, model, app_version)` makes or refreshes the handheld's RFID Device record. Only Handheld records
+  can be touched this way.
+- **Approval** (workflow "Physical Audit Approval", made on migrate unless it already exists): Draft -> *Send for Approval* (operator or
+  manager; every item that differs needs a reason) -> Pending Approval -> *Approve* / *Reject* (RFID Store Manager or RFID Owner, never the
+  person who sent it). Approved is the submitted state, so the draft Stock Reconciliation can only be made from an approved count.
+- **Report** "Physical Audit Variance" (Script Report; Export gives Excel): every item of every count with its value, or added up by item,
+  item group, brand, auditor, reason or warehouse with the shortage value, surplus value and shrinkage % (missing value / system value).

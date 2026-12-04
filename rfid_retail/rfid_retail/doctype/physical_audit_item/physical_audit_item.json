@@ -6,7 +6,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-01 15:29:22.395292",
  "modified_by": "Administrator",
  "module": "RFID Retail",
  "name": "Physical Audit Item",
@@ -20,7 +20,15 @@
   "system_qty",
   "scanned_qty",
   "difference",
-  "erp_stock_qty"
+  "erp_stock_qty",
+  "valuation_rate",
+  "variance_value",
+  "in_transit_qty",
+  "unposted_pos_qty",
+  "pending_note",
+  "reason",
+  "remarks",
+  "photos"
  ],
  "fields": [
   {
@@ -67,6 +75,60 @@
    "label": "ERP Stock Qty",
    "read_only": 1,
    "description": "ERPNext's own stock quantity when the count was downloaded, for reference."
+  },
+  {
+   "fieldname": "valuation_rate",
+   "fieldtype": "Currency",
+   "label": "Valuation Rate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "variance_value",
+   "fieldtype": "Currency",
+   "label": "Variance Value",
+   "read_only": 1,
+   "description": "Difference x valuation rate. Positive is a shortage, negative a surplus."
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Select",
+   "label": "Reason",
+   "options": "\nTheft\nDamage\nMisbilled\nMisplaced\nTag fault",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "photos",
+   "fieldtype": "Small Text",
+   "label": "Photos",
+   "read_only": 1,
+   "description": "Photos taken on the handheld (links to the attached files)."
+  },
+  {
+   "fieldname": "in_transit_qty",
+   "fieldtype": "Float",
+   "label": "In Transit Qty",
+   "read_only": 1,
+   "description": "Pieces of this item sent to this warehouse by a transfer that has not been received in the ERP yet."
+  },
+  {
+   "fieldname": "unposted_pos_qty",
+   "fieldtype": "Float",
+   "label": "Unposted POS Qty",
+   "read_only": 1,
+   "description": "Pieces of this item sold (or returned, if negative) on POS invoices that are not posted to stock yet."
+  },
+  {
+   "fieldname": "pending_note",
+   "fieldtype": "Small Text",
+   "label": "Pending Transactions",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "What is still on its way into the ERP, and which pieces it may explain."
   }
  ],
  "permissions": []

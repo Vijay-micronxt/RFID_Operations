@@ -2,7 +2,13 @@
 // For license information, please see license.txt
 
 frappe.ui.form.on("Physical Audit", {
+	setup(frm) {
+		hide_timezone(frm);
+	},
+
 	refresh(frm) {
+		hide_timezone(frm);
+
 		// Only a submitted count can lead to a stock change, and only for someone allowed to make one.
 		if (frm.doc.docstatus !== 1) return;
 
@@ -48,3 +54,22 @@ frappe.ui.form.on("Physical Audit", {
 		});
 	},
 });
+
+// Frappe prints the site's timezone (Asia/Calcutta) under every date and time field; here it is only noise.
+// It also writes that text into the field's description the first time it draws it, so take it out again.
+function hide_timezone(frm) {
+	const zone = (frappe.boot.time_zone && frappe.boot.time_zone.user) || frappe.sys_defaults.time_zone || "";
+	const clean = (df) => {
+		if (df.fieldtype !== "Datetime") return;
+		df.hide_timezone = 1;
+		if (zone && df.description) {
+			df.description = df.description.split("<br>" + zone).join("").split(zone).join("").trim();
+		}
+	};
+	frm.meta.fields.forEach(clean);
+	Object.values(frm.fields_dict).forEach((field) => {
+		if (field.df.fieldtype !== "Datetime") return;
+		clean(field.df);
+		field.set_description(field.df.description || "");
+	});
+}

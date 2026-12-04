@@ -21,7 +21,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.twofactor import should_run_2fa
 from frappe.utils.password import set_encrypted_password
 
-from rfid_retail.settings import allowed_stations, require_enabled
+from rfid_retail.settings import allowed_stations, require_enabled, require_station
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -76,6 +76,31 @@ def logout():
 	_rotate_keys(user)  # a new secret nobody is given: the old one is dead
 	add_authentication_log(_("Logged out from the RFID app"), user, operation="Logout")
 	return {"ok": True}
+
+
+@frappe.whitelist(methods=["POST"])
+def register_device(device_id=None, model=None, app_version=None):
+	"""The handheld tells the ERP which device it is (call it after login). Makes the RFID Device record the
+	first time and refreshes its model and last-seen time afterwards; every audit it sends is then linked to it.
+
+	Only a Handheld record is touched, so a user cannot rewrite a counter reader or a gate by sending its ID."""
+	require_station("Stock Audit")
+	device_id = (device_id or "").strip()
+	if not device_id or len(device_id) > 64:
+		frappe.throw(_("The device needs an ID (up to 64 characters)."))
+	status = _("RFID app {0}, user {1}").format(app_version or "-", frappe.session.user)[:140]
+	if frappe.db.exists("RFID Device", device_id):
+		if frappe.db.get_value("RFID Device", device_id, "device_type") != "Handheld":
+			frappe.throw(_("{0} is not a handheld.").format(device_id))
+		frappe.db.set_value("RFID Device", device_id, {
+			"model": (model or "")[:140] or None, "last_seen": frappe.utils.now_datetime(),
+			"last_status": status, "health": "Online"})
+		return {"device": device_id, "created": False}
+	frappe.get_doc({
+		"doctype": "RFID Device", "device_id": device_id, "device_type": "Handheld", "model": (model or "")[:140] or None,
+		"is_active": 1, "last_seen": frappe.utils.now_datetime(), "last_status": status, "health": "Online",
+	}).insert(ignore_permissions=True)
+	return {"device": device_id, "created": True}
 
 
 def _rotate_keys(user):
