@@ -39,6 +39,11 @@
   "exit_gate_enabled",
   "cb1",
   "daily_audit_required",
+  "middleware_section",
+  "middleware_enabled",
+  "middleware_url",
+  "cb_middleware",
+  "middleware_test",
   "access_section",
   "station_roles",
   "item_code_tab",
@@ -300,6 +305,36 @@
    "fieldname": "daily_audit_required",
    "fieldtype": "Check",
    "label": "Daily handheld count required"
+  },
+  {
+   "description": "Exit-gate reader middleware (Zebra FX9600). ERP sends it the tags and tells it when a tag is sold, so the gate stays silent for paid items.",
+   "fieldname": "middleware_section",
+   "fieldtype": "Section Break",
+   "label": "Reader middleware"
+  },
+  {
+   "default": "0",
+   "fieldname": "middleware_enabled",
+   "fieldtype": "Check",
+   "label": "Reader middleware in use"
+  },
+  {
+   "depends_on": "middleware_enabled",
+   "description": "Base address of the middleware, e.g. http://192.168.1.4:5000",
+   "fieldname": "middleware_url",
+   "fieldtype": "Data",
+   "label": "Middleware URL"
+  },
+  {
+   "fieldname": "cb_middleware",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "middleware_enabled",
+   "description": "Calls the middleware's health address with the URL above (even if not saved yet) and shows whether it answered.",
+   "fieldname": "middleware_test",
+   "fieldtype": "Button",
+   "label": "Test connection"
   },
   {
    "description": "Who may use each station. System Manager always can. A station with no rows is closed to everyone else.",

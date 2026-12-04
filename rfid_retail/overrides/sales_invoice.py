@@ -297,6 +297,10 @@ def on_submit(doc, method=None):
 	if doc.get("custom_rfid_basket"):
 		frappe.db.set_value("RFID Basket", doc.custom_rfid_basket, {"status": "Billed", billed_field(doc): doc.name,
 			"customer": doc.customer})
+	# Gate: the sold tags become whitelisted in the reader middleware (queued, never blocks the sale)
+	from rfid_retail import middleware
+
+	middleware.queue_mark_sold(doc.flags.get("rfid_sold_epcs"))
 
 
 def _record_untagged_sales(doc):
@@ -348,15 +352,21 @@ def free_at_once():
 
 
 def _sell_tag(doc, row, code):
-	"""Record the sale on the tag's current use, then free the tag (or keep it until detached)."""
+	"""Record the sale on the tag's current use, then free the tag (or keep it until detached).
+
+	A non-reusable tag leaves with the garment, so on a bill it stays linked whatever the setting: a return
+	then puts it back to work and the gate hears of it, with no re-tagging.
+	"""
 	tag = frappe.get_doc("RFID Tag", code, for_update=True)
 	if not tag.current_assignment:
 		return
 	sold = {"sold_rate": row.rate, "sold_by": frappe.session.user, "sold_on": now_datetime()}
 	if doc.doctype != "Delivery Note":
 		sold["sales_invoice"] = doc.name
+		# collected for the reader middleware (on approval is not a sale yet)
+		doc.flags.setdefault("rfid_sold_epcs", []).append(tag.epc)
 	frappe.db.set_value("RFID Tag Assignment", tag.current_assignment, sold)
-	if free_at_once():
+	if free_at_once() and (cint(tag.rfid_reusable) or doc.doctype == "Delivery Note"):
 		rfid.close_assignment(code, "Sold", action="Sold", reference_doctype=doc.doctype, reference_name=doc.name,
 			amount=row.rate, remarks=_("Sold and freed for reuse"))
 		return

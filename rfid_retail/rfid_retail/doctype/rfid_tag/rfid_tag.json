@@ -10,6 +10,7 @@
  "field_order": [
   "epc",
   "status",
+  "rfid_reusable",
   "item_code",
   "serial_no",
   "component",
@@ -46,6 +47,15 @@
    "label": "Status",
    "options": "Available\nReserved\nAssigned\nSold - Pending Detach\nHold\nDamaged\nLost\nRetired",
    "read_only": 1
+  },
+  {
+   "default": "1",
+   "description": "1 = reusable tag (removed and reused), 0 = one-use tag (stays on the garment). The reader middleware always alarms on a reusable tag.",
+   "fieldname": "rfid_reusable",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "RFID Reusable"
   },
   {
    "fieldname": "item_code",
