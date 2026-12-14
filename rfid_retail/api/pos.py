@@ -35,7 +35,7 @@ def _basket(name, for_update=False):
 @frappe.whitelist()
 def counter_config(pos_profile):
 	"""What a POS frontend needs to switch into RFID mode for this counter. Never throws."""
-	from rfid_retail.settings import hand_pick_check, is_enabled
+	from rfid_retail.settings import hand_pick_check, is_enabled, offline_billing
 
 	off = {"enabled": False}
 	if not is_enabled() or not cint(frappe.db.get_value("POS Profile", pos_profile, "custom_rfid_counter")):
@@ -54,6 +54,8 @@ def counter_config(pos_profile):
 		"unread_reasons": unread.REASONS,
 		# the counter can hold a bill: its basket (and the tags on it) is kept until it is resumed
 		"hold": 1,
+		# the counter may keep billing with no connection (api.offline)
+		"offline_billing": 1 if offline_billing() else 0,
 		"device": frappe.db.get_value("RFID Device",
 			{"pos_profile": pos_profile, "device_type": "Tray Reader", "is_active": 1}, "name"),
 		# goods on approval: give on an Approval Note, settle later (api.on_approval)

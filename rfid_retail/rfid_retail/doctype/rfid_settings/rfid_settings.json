@@ -19,6 +19,7 @@
   "tag_release_mode",
   "allow_unsold_tag_removal",
   "keep_tags_on_cancel",
+  "offline_billing",
   "approval_section",
   "unread_approval_mode",
   "approval_pin_minutes",
@@ -175,6 +176,13 @@
    "fieldtype": "Check",
    "label": "Keep tags when a purchase / stock entry is cancelled",
    "description": "On: cancelling a Purchase Receipt, Purchase Invoice (Update Stock) or Stock Entry does not free the tags it put on garments. They stay held on the cancelled document and go back on the same rows when its amendment is submitted. Held tags can be freed from the cancelled document (RFID Tags button), or read on another row. Off: cancelling frees the tags at once."
+  },
+  {
+   "default": "0",
+   "fieldname": "offline_billing",
+   "fieldtype": "Check",
+   "label": "Bill at an RFID counter with no connection",
+   "description": "On: an RFID counter saves its tag list while online and keeps billing when the connection drops. The bills sync when the connection is back and are checked again then. Off: an RFID counter with no connection cannot bill. Bills already taken offline still sync after it is switched off."
   },
   {
    "fieldname": "approval_section",
@@ -600,7 +608,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-17 12:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "RFID Retail",
  "name": "RFID Settings",
