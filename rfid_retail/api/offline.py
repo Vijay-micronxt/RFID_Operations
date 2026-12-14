@@ -28,14 +28,15 @@ from rfid_retail.api.pos import (
 	add_unread_approval,
 	counter_config,
 )
-from rfid_retail.settings import get as setting, is_enabled, require_station
+from rfid_retail.settings import get as setting, is_enabled, offline_billing, require_station
 
 
 @frappe.whitelist()
 def offline_snapshot(pos_profile):
-	"""What the counter needs to read tags with no connection. {"enabled": False} when it is no RFID counter."""
+	"""What the counter needs to read tags with no connection. {"enabled": False} when it is no RFID
+	counter or offline billing is switched off in RFID Settings."""
 	config = counter_config(pos_profile)
-	if not config.get("enabled"):
+	if not config.get("enabled") or not offline_billing():
 		return {"enabled": False}
 	require_station("Billing")
 	warehouse = frappe.db.get_value("POS Profile", pos_profile, "warehouse")

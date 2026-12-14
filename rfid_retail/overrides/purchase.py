@@ -113,6 +113,9 @@ def set_row_prices(doc):
 		if frappe.flags.in_import and flt(row.get("custom_selling_price")) > 0 and row.meta.has_field("custom_mrp_manual"):
 			# Data Import has no form to flag a typed MRP: an MRP in the file is a typed MRP
 			row.custom_mrp_manual = 1
+		if _keeps_source_mrp(row, base):
+			# made from an order / receipt whose MRP was typed before the flag existed: keep that MRP
+			row.custom_mrp_manual = 1
 		if row.get("custom_mrp_manual") and flt(row.custom_selling_price) > 0:
 			# MRP typed on the row: kept as it is, margin follows it
 			row.custom_selling_price = flt(row.custom_selling_price, 2)
@@ -123,6 +126,22 @@ def set_row_prices(doc):
 			row.custom_selling_price = mrp_for(base, row.custom_gst_percent, row.custom_margin_percent)
 		if row.meta.has_field("custom_offer_price"):
 			row.custom_offer_price = offer_price(row.custom_selling_price, row.custom_offer_percent)
+
+
+# row fields that link a mapped row to the row it was made from
+SOURCE_ROW_FIELDS = ("pr_detail", "po_detail", "purchase_order_item")
+
+
+def _keeps_source_mrp(row, base):
+	"""A new row made from a Purchase Order / Receipt row brings that row's MRP. When the MRP does not
+	follow the formula from the Margin % it carries, it was typed on the source row (rows typed before
+	the MRP Typed flag existed carry the flag off and a stale Margin %): it is kept, not worked out again."""
+	if row.get("custom_mrp_manual") or not row.meta.has_field("custom_mrp_manual"):
+		return False
+	mrp = flt(row.get("custom_selling_price"))
+	if mrp <= 0 or not any(row.get(f) for f in SOURCE_ROW_FIELDS) or not _is_new_row(row):
+		return False
+	return flt(mrp, 2) != flt(mrp_for(base, row.custom_gst_percent, row.custom_margin_percent), 2)
 
 
 def _is_new_row(row):

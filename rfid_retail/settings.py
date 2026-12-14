@@ -44,6 +44,11 @@ def hand_pick_check():
 	return is_enabled() and (value is None or cint(value))
 
 
+def offline_billing():
+	"""RFID counters may bill with no connection (off unless switched on)."""
+	return bool(is_enabled() and cint(get("offline_billing")))
+
+
 def station_roles(station):
 	rows = [r.role for r in get_settings().station_roles if r.station == station]
 	return set(rows) | {"System Manager"}

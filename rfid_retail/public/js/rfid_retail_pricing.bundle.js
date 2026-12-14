@@ -59,7 +59,21 @@ P.compute = function (frm, row) {
 // Rate or Margin % changed by the user: MRP is worked out again from the formula
 P.formula_prices = function (frm, cdt, cdn) {
 	locals[cdt][cdn].custom_mrp_manual = 0;
-	return P.row_prices(frm, cdt, cdn);
+	return P.row_prices(frm, cdt, cdn, true);
+};
+
+// A row made from a Purchase Order / Receipt row brings that row's MRP. When it does not follow the
+// formula from the Margin % it carries, it was typed there (rows typed before the MRP Typed flag
+// existed carry the flag off): it is kept. Same check as purchase.py _keeps_source_mrp.
+P.SOURCE_ROW_FIELDS = ["pr_detail", "po_detail", "purchase_order_item"];
+P.keep_source_mrp = function (frm, row) {
+	if (row.custom_mrp_manual || !(flt(row.custom_selling_price) > 0) || !row.__islocal) return;
+	if (!P.SOURCE_ROW_FIELDS.some((f) => row[f])) return;
+	const gst = row.item_tax_template ? flt(P.gst_cache[row.item_tax_template]) : flt(row.custom_gst_percent);
+	const margin = P.is_blank(row.custom_margin_percent) ? P.default_margin() : flt(row.custom_margin_percent);
+	const base = (flt(row.rate) * flt(frm.doc.conversion_rate || 1)) / (flt(row.conversion_factor) || 1);
+	const formula = base > 0 ? P.round_up(base * (1 + gst / 100) * (1 + margin / 100)) : 0;
+	if (flt(row.custom_selling_price, 2) !== flt(formula, 2)) row.custom_mrp_manual = 1;
 };
 
 // MRP typed: kept as it is, Margin % follows it; cleared MRP goes back to the formula
@@ -69,10 +83,11 @@ P.mrp_typed = function (frm, cdt, cdn) {
 	return P.row_prices(frm, cdt, cdn);
 };
 
-P.row_prices = async function (frm, cdt, cdn) {
+P.row_prices = async function (frm, cdt, cdn, formula = false) {
 	const row = locals[cdt][cdn];
 	if (!row.item_code || !P.settings().purchase_pricing) return;
 	await P.load_gst([row.item_tax_template]);
+	if (!formula) P.keep_source_mrp(frm, row);
 	P.compute(frm, row);
 	frm.fields_dict.items.grid.grid_rows_by_docname[cdn]?.refresh();
 };
