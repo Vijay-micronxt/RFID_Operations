@@ -286,6 +286,10 @@ _priced_inward_events = {
 }
 
 doc_events = {
+	"RFID Tag": {
+		"on_update": "rfid_retail.middleware.on_tag_update",
+		"on_trash": "rfid_retail.middleware.on_tag_trash",
+	},
 	"Sales Invoice": _rfid_invoice_events,
 	"POS Invoice": _rfid_invoice_events,
 	# only Delivery Notes given on approval at the counter (and their returns)
@@ -327,6 +331,7 @@ doc_events = {
 	# item codes and barcodes: own switches, independent of RFID
 	"Item": {
 		"before_insert": ["rfid_retail.item_codes.before_insert", "rfid_retail.labels.item_before_insert"],
+		"on_update": "rfid_retail.middleware.on_item_update",
 	},
 }
 
@@ -334,6 +339,7 @@ app_include_js = ["rfid_retail_desk.bundle.js", "rfid_retail_pricing.bundle.js"]
 doctype_list_js = {
 	"Item": "public/js/item_list.js",
 	"Serial No": "public/js/serial_no_list.js",
+	"RFID Tag": "public/js/rfid_tag_list.js",
 }
 extend_bootinfo = "rfid_retail.boot.extend_bootinfo"
 

@@ -16,6 +16,60 @@ def after_migrate():
 	grant_counter_permissions()
 	ensure_pricing_fields()
 	ensure_approval_series()
+	ensure_physical_audit_workflow()
+
+
+WORKFLOW = "Physical Audit Approval"
+
+
+def ensure_physical_audit_workflow():
+	"""Draft -> Pending Approval -> Approved for a Physical Audit: the operator who counted sends it for approval
+	(with a reason for every difference); a manager or the owner, not the person who sent it, approves or rejects.
+	Approved is the submitted state, so the draft Stock Reconciliation can only be made from an approved count.
+
+	Made once. If the workflow is already there, it was set up (or changed) by an admin and is left alone."""
+	if frappe.db.exists("Workflow", WORKFLOW):
+		return
+	for state, style in (("Draft", "Warning"), ("Pending Approval", "Warning"), ("Approved", "Success"),
+			("Rejected", "Danger"), ("Cancelled", "Danger")):
+		if not frappe.db.exists("Workflow State", state):
+			frappe.get_doc({"doctype": "Workflow State", "workflow_state_name": state, "style": style}).insert(
+				ignore_permissions=True)
+	for action in ("Send for Approval", "Approve", "Reject", "Cancel"):
+		if not frappe.db.exists("Workflow Action Master", action):
+			frappe.get_doc({"doctype": "Workflow Action Master", "workflow_action_name": action}).insert(
+				ignore_permissions=True)
+
+	operator, manager, owner = "RFID Stock Operator", "RFID Store Manager", "RFID Owner"
+	states = [
+		("Draft", 0, operator), ("Pending Approval", 0, manager), ("Rejected", 0, operator),
+		("Approved", 1, manager), ("Cancelled", 2, manager),
+	]
+	transitions = []
+	for role in (operator, manager):
+		transitions += [
+			("Draft", "Send for Approval", "Pending Approval", role, 1),
+			("Rejected", "Send for Approval", "Pending Approval", role, 1),
+		]
+	for role in (manager, owner):
+		transitions += [
+			("Pending Approval", "Approve", "Approved", role, 0),
+			("Pending Approval", "Reject", "Rejected", role, 0),
+			("Approved", "Cancel", "Cancelled", role, 1),
+		]
+	frappe.get_doc({
+		"doctype": "Workflow",
+		"workflow_name": WORKFLOW,
+		"document_type": "Physical Audit",
+		"workflow_state_field": "workflow_state",
+		"is_active": 1,
+		"send_email_alert": 0,
+		"states": [{"state": st, "doc_status": ds, "allow_edit": role} for st, ds, role in states],
+		"transitions": [
+			{"state": st, "action": act, "next_state": nxt, "allowed": role, "allow_self_approval": own}
+			for st, act, nxt, role, own in transitions
+		],
+	}).insert(ignore_permissions=True)
 
 
 def ensure_approval_series():

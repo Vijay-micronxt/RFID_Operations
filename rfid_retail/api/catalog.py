@@ -5,6 +5,8 @@ count freezes at its start), so the phone can compare its reads locally. It crea
 and writes nothing.
 """
 
+import json
+
 import frappe
 from frappe import _
 from frappe.utils import cint, flt, now_datetime
@@ -14,6 +16,7 @@ from rfid_retail.api.audit import IN_STORE
 from rfid_retail.settings import require_station
 
 MAX_PAGE = 5000
+MAX_LOOKUP = 500
 
 
 @frappe.whitelist(methods=["GET"])
@@ -57,6 +60,36 @@ def audit_snapshot(warehouse, start=0, page_length=2000):
 		"tags": tags[start : start + page_length],
 		"items": items,
 	}
+
+
+@frappe.whitelist(methods=["POST"])
+def lookup_tags(warehouse, epcs=None):
+	"""What the ERP knows about tags the phone read that are not in `warehouse`'s list (needs a connection).
+
+	Returns `{epc, state, item_code, item_name, warehouse}` for each, where state is
+	  Extra   - the tag is on stock in ANOTHER warehouse (the piece is in the wrong place), or
+	  Unknown - the ERP has no stock behind it (a blank, retired or sold tag, or one that was never registered).
+	Creates and changes nothing."""
+	require_station("Stock Audit")
+	epcs = [rfid.normalize(e) for e in (json.loads(epcs) if isinstance(epcs, str) else (epcs or []))][:MAX_LOOKUP]
+	tags = {t.name: t for t in frappe.get_all("RFID Tag", {"name": ["in", epcs]},
+		["name", "status", "item_code", "warehouse"])} if epcs else {}
+	names = {}
+	codes = {t.item_code for t in tags.values() if t.item_code}
+	if codes:
+		names = dict(frappe.get_all("Item", {"name": ["in", list(codes)]}, ["name", "item_name"], as_list=True))
+	out = []
+	for epc in epcs:
+		t = tags.get(epc)
+		extra = bool(t and t.item_code and t.status in rfid.IN_STOCK_TAG and t.warehouse and t.warehouse != warehouse)
+		out.append({
+			"epc": epc,
+			"state": "Extra" if extra else "Unknown",
+			"item_code": t.item_code if extra else None,
+			"item_name": names.get(t.item_code) if extra else None,
+			"warehouse": t.warehouse if extra else None,
+		})
+	return out
 
 
 def _expected(warehouse):

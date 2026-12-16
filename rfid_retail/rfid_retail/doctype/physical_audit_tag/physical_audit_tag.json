@@ -6,7 +6,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-01 15:29:22.395292",
  "modified_by": "Administrator",
  "module": "RFID Retail",
  "name": "Physical Audit Tag",
@@ -17,7 +17,13 @@
  "field_order": [
   "epc",
   "item_code",
-  "result"
+  "result",
+  "belongs_to",
+  "changed_after_count",
+  "changed_note",
+  "last_stock_entry",
+  "last_invoice",
+  "last_seen"
  ],
  "fields": [
   {
@@ -40,8 +46,46 @@
    "in_list_view": 1,
    "label": "Result",
    "reqd": 1,
-   "options": "Matched\nMissing\nUnknown",
+   "options": "Matched\nMissing\nExtra\nUnknown",
    "description": "Matched: expected and read. Missing: expected, not read. Unknown: read, not expected here."
+  },
+  {
+   "fieldname": "belongs_to",
+   "fieldtype": "Link",
+   "label": "Belongs to warehouse",
+   "read_only": 1,
+   "options": "Warehouse",
+   "description": "Extra: where the ERP says this tag is."
+  },
+  {
+   "fieldname": "changed_after_count",
+   "fieldtype": "Check",
+   "label": "Changed after the download",
+   "read_only": 1
+  },
+  {
+   "fieldname": "changed_note",
+   "fieldtype": "Small Text",
+   "label": "What changed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_stock_entry",
+   "fieldtype": "Data",
+   "label": "Last stock entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_invoice",
+   "fieldtype": "Data",
+   "label": "Last invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_seen",
+   "fieldtype": "Data",
+   "label": "Last seen",
+   "read_only": 1
   }
  ],
  "permissions": []

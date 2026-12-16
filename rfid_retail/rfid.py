@@ -462,6 +462,11 @@ def set_tag_condition(epc, status, reason, device=None):
 		tag.save(ignore_permissions=True)
 		log_tag_event(tag, status if status != TAG_RETIRED else "Retired", previous_status=previous,
 			device=device, reason=reason)
+	if status == TAG_RETIRED:
+		# a retired tag leaves the exit-gate reader's list
+		from rfid_retail import middleware
+
+		middleware.queue_delete([tag.name])
 	return frappe.get_doc("RFID Tag", tag.name)
 
 
